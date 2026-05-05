@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Phishing URL Scanner</title>
+
+<style>
+/* ===== PAGE BACKGROUND ===== */
+body {
+    margin: 0;
+    height: 100vh;
+    font-family: Arial, sans-serif;
+
+    background:
+        linear-gradient(rgba(0,0,0,0.6), rgba(0,0,0,0.6)),
+        url("/static/images/Background.jpg");
+
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+/* ===== MAIN CARD ===== */
+.card {
+    background: white;
+    width: 420px;
+    padding: 30px;
+    border-radius: 12px;
+    text-align: center;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.5);
+}
+
+.card h1 {
+    margin-bottom: 20px;
+    color: #1f2a44;
+}
+
+/* ===== INPUT ===== */
+input {
+    width: 100%;
+    padding: 12px;
+    font-size: 15px;
+    border-radius: 6px;
+    border: 1px solid #ccc;
+    margin-bottom: 15px;
+}
+
+/* ===== SCAN BUTTON ===== */
+button {
+    width: 100%;
+    padding: 12px;
+    background: #1f2a44;
+    color: white;
+    font-size: 16px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #162035;
+}
+
+/* ===== RESULT ===== */
+#result {
+    margin-top: 15px;
+    padding: 12px;
+    border-radius: 6px;
+    display: none;
+    font-weight: bold;
+}
+
+.low { background: #d4edda; color: #155724; }
+.high { background: #f8d7da; color: #721c24; }
+.info { background: #fff3cd; color: #856404; }
+
+/* ===== ADMIN BUTTON ===== */
+.admin-btn {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+
+    background: black;
+    color: white;
+    padding: 10px 16px;
+    border-radius: 6px;
+    text-decoration: none;
+    font-size: 14px;
+
+    box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+}
+.admin-btn:hover {
+    background: #222;
+}
+</style>
+</head>
+
+<body>
+
+<div class="card">
+    <h1>🔐 Phishing URL Scanner</h1>
+
+    <input id="url" placeholder="Enter URL (e.g. https://example.com)">
+    <button onclick="scanUrl()">🔍 Scan URL</button>
+
+    <div id="result"></div>
+</div>
+
+<a href="/admin/login" class="admin-btn">👤 Admin Login</a>
+
+<script>
+function scanUrl() {
+    const url = document.getElementById("url").value.trim();
+    const resultDiv = document.getElementById("result");
+
+    if (!url) {
+        resultDiv.style.display = "block";
+        resultDiv.className = "info";
+        resultDiv.innerText = "❌ Please enter a URL";
+        return;
+    }
+
+    resultDiv.style.display = "block";
+    resultDiv.className = "info";
+    resultDiv.innerText = "🔍 Scanning URL...";
+
+    fetch("/scan-url", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({ url })
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data.verdict === "KNOWN CLEAN") {
+            resultDiv.className = "low";
+            resultDiv.innerText = `✅ KNOWN CLEAN\nSource: ${data.source}`;
+        } else if (data.verdict === "KNOWN MALICIOUS") {
+            resultDiv.className = "high";
+            resultDiv.innerText = `🚨 MALICIOUS\nSource: ${data.source}`;
+        } else {
+            resultDiv.className = "high";
+            resultDiv.innerText = `⚠️ HIGH RISK\nML Risk: ${data.ml_risk}`;
+        }
+    })
+    .catch(() => {
+        resultDiv.className = "info";
+        resultDiv.innerText = "❌ Server error";
+    });
+}
+</script>
+
+</body>
+</html>
